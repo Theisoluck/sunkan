@@ -6,7 +6,7 @@ Cada fila se completa al ejecutar la prueba. Estado: Hecho, Pendiente o Bloquead
 
 | Fecha | Componente | Comando | Resultado | Observación |
 |---|---|---|---|---|
-| 2026-12-05 | Backend | `mvn -B verify` | Hecho: 11 de 11 pruebas pasan | Maven 3.9 con Java 21 en Docker. Base H2 en modo MySQL |
+| 2026-12-05 | Backend | `mvn -B verify` | Hecho: 14 de 14 pruebas pasan | Maven 3.9 con Java 21 en Docker. Base H2 en modo MySQL |
 | 2026-12-05 | Frontend | `npm test` | Hecho: 9 de 9 pruebas pasan | Reglas de permisos (`permisos.test.js`) |
 | 2026-12-05 | Frontend | `npm run build` | Hecho: build correcto | Vite 5.4 |
 
@@ -19,6 +19,9 @@ Estas pruebas están en `backend/src/test/java/com/sunkan/SeguridadYAccesoTest.j
 | Login correcto | 200 y cookie `HttpOnly`, `SameSite=Strict` | Hecho |
 | Credenciales incorrectas | 401 con mensaje genérico | Hecho |
 | Cinco intentos fallidos seguidos | El sexto intento responde 429, aunque la contraseña sea correcta | Hecho |
+| Misma cuenta desde otra IP tras el bloqueo | 200: el bloqueo no afecta a otras conexiones | Hecho |
+| Registro de intentos con más de 10 000 claves | Nunca supera el tope y conserva los bloqueos activos | Hecho (`ControlIntentosLoginTest`) |
+| IP del cliente con `X-Forwarded-For` | Usa el último valor, el que agrega el proxy | Hecho (`ControlIntentosLoginTest`) |
 | Endpoint privado sin sesión | 401 | Hecho |
 | Correo mal formado | 400 con error por campo | Hecho |
 | Empleado lista usuarios | 403 | Hecho |
@@ -47,6 +50,7 @@ Fecha: 2026-12-05. Stack completo: MySQL 8.4, backend, frontend y proxy Nginx en
 | Interfaz como super administrador: menú de áreas y usuarios | Hecho |
 | Vista móvil a 390 px sin desbordamiento horizontal (tickets, detalle, áreas, usuarios) | Hecho, después de corregir la tabla |
 | Errores de consola del navegador | Solo el 401 esperado de `/auth/me` antes de iniciar sesión |
+| Bloqueo por intentos a través del proxy | Hecho: cinco 401, el sexto 429, otra cuenta desde la misma IP entra con 200 |
 
 ## Pruebas pendientes
 

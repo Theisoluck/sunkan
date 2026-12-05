@@ -26,7 +26,11 @@
 
 **Empleados crean tickets en su área.** El material dice "los empleados asignan tareas", pero no define si pueden asignar a otros. Se implementó que solo el administrador de área asigna, y el empleado crea solicitudes y atiende lo que le asignan.
 
-**Bloqueo por intentos fallidos.** Tras 5 fallos en 15 minutos, el correo queda bloqueado 15 minutos y el login responde 429. Aplica igual a correos existentes e inexistentes. El contador vive en memoria del backend, sin dependencias nuevas: se reinicia si el contenedor se reinicia. En el servidor puede sumarse un límite por IP en el proxy (`limit_req`), si el equipo que lo administra lo decide.
+**Bloqueo por intentos fallidos.** Tras 5 fallos en 15 minutos, la combinación de correo e IP del cliente queda bloqueada 15 minutos y el login responde 429. La clave incluye la IP para que nadie pueda bloquear la cuenta de otra persona desde su propia conexión. Aplica igual a correos existentes e inexistentes.
+
+La IP se toma del último valor de `X-Forwarded-For`, que agrega el proxy Nginx. Los valores anteriores los puede inventar el cliente. Esto es válido porque el backend no publica puertos y solo se llega a él por el proxy.
+
+El contador vive en memoria del backend, sin dependencias nuevas, y tiene un tope de 10 000 entradas. Al superarlo se descartan primero las entradas vencidas y luego las más antiguas no bloqueadas. Se reinicia si el contenedor se reinicia. Limitación conocida: un ataque distribuido desde muchas IP no se frena con este control. Para eso puede sumarse un límite por IP en el proxy (`limit_req`), si el equipo que administra el servidor lo decide.
 
 **Comparación de contraseña en tiempo constante.** Si el correo no existe, el login compara contra un hash de referencia. Así el tiempo de respuesta no revela qué cuentas existen.
 
