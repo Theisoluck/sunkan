@@ -1,6 +1,7 @@
 # Despliegue de Sunkan en el servidor compartido (lo ejecuta Jenkins).
-# No publica puertos en el host. La base de datos es el MySQL compartido del servidor,
-# que debe estar conectado a la red indicada en MYSQL_NETWORK.
+# El backend y el frontend no publican puertos en el host: se llega a ellos por el proxy.
+# La base de datos es el MySQL compartido del servidor, el único que publica el puerto 3306,
+# y debe estar conectado a la red indicada en MYSQL_NETWORK.
 # Uso: SUNKAN_ENTORNO=test docker compose -f docker-compose.deploy.yml -p sunkan-test up -d --build
 
 services:
