@@ -1,5 +1,6 @@
 package com.sunkan.auth;
 
+import com.sunkan.common.DemasiadosIntentosException;
 import com.sunkan.security.JwtAuthFilter;
 import com.sunkan.security.JwtService;
 import com.sunkan.security.UsuarioSesion;
@@ -11,8 +12,11 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +34,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
+
     public record LoginRequest(
             @NotBlank @Email @Size(max = 160) String correo,
             @NotBlank @Size(max = 72) String password) {
@@ -39,29 +45,44 @@ public class AuthController {
     private final JwtService jwtService;
     private final PasswordEncoder encoder;
     private final boolean cookieSecure;
+    private final ControlIntentosLogin intentos;
     /** Hash de referencia: se compara siempre, así el tiempo de respuesta no revela si el correo existe. */
     private final String hashSenuelo;
 
     public AuthController(UsuarioRepository usuarios,
                           JwtService jwtService,
                           PasswordEncoder encoder,
+                          ControlIntentosLogin intentos,
                           @Value("${sunkan.cookie-secure:true}") boolean cookieSecure) {
         this.usuarios = usuarios;
         this.jwtService = jwtService;
         this.encoder = encoder;
+        this.intentos = intentos;
         this.cookieSecure = cookieSecure;
         this.hashSenuelo = encoder.encode(UUID.randomUUID().toString());
     }
 
     @PostMapping("/login")
     public ResponseEntity<UsuarioDto.Respuesta> login(@Valid @RequestBody LoginRequest r) {
-        Optional<Usuario> candidato = usuarios.findByCorreoIgnoreCase(r.correo().trim());
+        String correo = r.correo().trim().toLowerCase(Locale.ROOT);
+        if (intentos.bloqueado(correo)) {
+            throw new DemasiadosIntentosException();
+        }
+
+        Optional<Usuario> candidato = usuarios.findByCorreoIgnoreCase(correo);
         String hash = candidato.map(Usuario::getPasswordHash).orElse(hashSenuelo);
         boolean coincide = encoder.matches(r.password(), hash);
         Usuario u = candidato
                 .filter(Usuario::isActivo)
                 .filter(x -> coincide)
-                .orElseThrow(() -> new BadCredentialsException("Credenciales inválidas"));
+                .orElse(null);
+        if (u == null) {
+            if (intentos.registrarFallo(correo)) {
+                log.warn("Inicio de sesión bloqueado temporalmente por intentos fallidos");
+            }
+            throw new BadCredentialsException("Credenciales inválidas");
+        }
+        intentos.reiniciar(correo);
 
         String token = jwtService.generar(u.getId());
         ResponseCookie cookie = ResponseCookie.from(JwtAuthFilter.COOKIE, token)
