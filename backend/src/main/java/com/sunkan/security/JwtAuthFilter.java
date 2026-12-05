@@ -1,0 +1,68 @@
+package com.sunkan.security;
+
+import com.sunkan.usuario.Usuario;
+import com.sunkan.usuario.UsuarioRepository;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * Lee el JWT de la cookie HttpOnly, valida la firma y recarga el usuario desde la base.
+ * Si el usuario fue desactivado o cambió de rol, el cambio aplica de inmediato.
+ */
+public class JwtAuthFilter extends OncePerRequestFilter {
+
+    public static final String COOKIE = "sunkan_sesion";
+
+    private final JwtService jwtService;
+    private final UsuarioRepository usuarios;
+
+    public JwtAuthFilter(JwtService jwtService, UsuarioRepository usuarios) {
+        this.jwtService = jwtService;
+        this.usuarios = usuarios;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        String token = leerCookie(request);
+        if (token != null) {
+            jwtService.validar(token)
+                    .flatMap(usuarios::findById)
+                    .filter(Usuario::isActivo)
+                    .ifPresent(u -> {
+                        UsuarioSesion sesion = new UsuarioSesion(
+                                u.getId(),
+                                u.getRol(),
+                                u.getArea() == null ? null : u.getArea().getId());
+                        var autenticacion = new UsernamePasswordAuthenticationToken(
+                                sesion,
+                                null,
+                                List.of(new SimpleGrantedAuthority("ROLE_" + u.getRol().name())));
+                        SecurityContextHolder.getContext().setAuthentication(autenticacion);
+                    });
+        }
+        chain.doFilter(request, response);
+    }
+
+    private String leerCookie(HttpServletRequest request) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return null;
+        }
+        return Arrays.stream(cookies)
+                .filter(c -> COOKIE.equals(c.getName()))
+                .map(Cookie::getValue)
+                .findFirst()
+                .orElse(null);
+    }
+}
