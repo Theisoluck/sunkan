@@ -42,11 +42,6 @@ public class ApiExceptionHandler {
         return problema(HttpStatus.FORBIDDEN, "No tienes permiso para realizar esta acción");
     }
 
-    @ExceptionHandler(DemasiadosIntentosException.class)
-    ProblemDetail demasiadosIntentos(DemasiadosIntentosException e) {
-        return problema(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
-    }
-
     @ExceptionHandler(BadCredentialsException.class)
     ProblemDetail credenciales(BadCredentialsException e) {
         return problema(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");

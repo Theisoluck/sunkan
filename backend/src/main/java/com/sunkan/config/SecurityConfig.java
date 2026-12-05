@@ -24,7 +24,7 @@ public class SecurityConfig {
     SecurityFilterChain cadenaSeguridad(HttpSecurity http, JwtService jwtService, UsuarioRepository usuarios)
             throws Exception {
         http
-            // La sesión vive en una cookie SameSite=Strict y la API solo acepta JSON, por eso no se usa CSRF.
+            // La sesión viaja en una cookie con el JWT y la API solo acepta JSON. No se usa token CSRF.
             .csrf(csrf -> csrf.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
