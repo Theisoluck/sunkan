@@ -11,6 +11,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +39,8 @@ public class AuthController {
     private final JwtService jwtService;
     private final PasswordEncoder encoder;
     private final boolean cookieSecure;
+    /** Hash de referencia: se compara siempre, así el tiempo de respuesta no revela si el correo existe. */
+    private final String hashSenuelo;
 
     public AuthController(UsuarioRepository usuarios,
                           JwtService jwtService,
@@ -46,13 +50,17 @@ public class AuthController {
         this.jwtService = jwtService;
         this.encoder = encoder;
         this.cookieSecure = cookieSecure;
+        this.hashSenuelo = encoder.encode(UUID.randomUUID().toString());
     }
 
     @PostMapping("/login")
     public ResponseEntity<UsuarioDto.Respuesta> login(@Valid @RequestBody LoginRequest r) {
-        Usuario u = usuarios.findByCorreoIgnoreCase(r.correo().trim())
+        Optional<Usuario> candidato = usuarios.findByCorreoIgnoreCase(r.correo().trim());
+        String hash = candidato.map(Usuario::getPasswordHash).orElse(hashSenuelo);
+        boolean coincide = encoder.matches(r.password(), hash);
+        Usuario u = candidato
                 .filter(Usuario::isActivo)
-                .filter(x -> encoder.matches(r.password(), x.getPasswordHash()))
+                .filter(x -> coincide)
                 .orElseThrow(() -> new BadCredentialsException("Credenciales inválidas"));
 
         String token = jwtService.generar(u.getId());
