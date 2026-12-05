@@ -26,9 +26,15 @@
 
 **Empleados crean tickets en su área.** El material dice "los empleados asignan tareas", pero no define si pueden asignar a otros. Se implementó que solo el administrador de área asigna, y el empleado crea solicitudes y atiende lo que le asignan.
 
+**Bloqueo por intentos fallidos.** Tras 5 fallos en 15 minutos, el correo queda bloqueado 15 minutos y el login responde 429. Aplica igual a correos existentes e inexistentes. El contador vive en memoria del backend, sin dependencias nuevas: se reinicia si el contenedor se reinicia. En el servidor puede sumarse un límite por IP en el proxy (`limit_req`), si el equipo que lo administra lo decide.
+
+**Comparación de contraseña en tiempo constante.** Si el correo no existe, el login compara contra un hash de referencia. Así el tiempo de respuesta no revela qué cuentas existen.
+
+**Sin usuario en memoria de Spring.** Se excluye `UserDetailsServiceAutoConfiguration`, que creaba un usuario por defecto y escribía su contraseña en los logs.
+
 ## Pendientes
 
-- Límite de intentos de inicio de sesión. No está implementado.
 - Cabeceras de seguridad adicionales (Content-Security-Policy) en el frontend.
 - Escaneo de dependencias y revisión de seguridad del código antes de entregar.
-- Pruebas de integración contra MySQL real. Las pruebas actuales usan H2 en modo MySQL.
+- Flyway avisa que MySQL 8.4 es más nuevo que su versión. Funciona, pero conviene actualizar Spring Boot (y con él Flyway) en una iteración futura.
+- Las pruebas automatizadas del backend usan H2 en modo MySQL. Contra MySQL real se verificó el flujo completo en el entorno local (ver [pruebas](pruebas.md)).
