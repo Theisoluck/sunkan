@@ -86,6 +86,22 @@ class SeguridadYAccesoTest {
     }
 
     @Test
+    void bloqueaElLoginTrasCincoIntentosFallidos() throws Exception {
+        String correo = "bloqueo@sunkan.test";
+        crearUsuarioSiNoExiste(correo, Rol.EMPLEADO, areaA);
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/auth/login")
+                            .contentType("application/json")
+                            .content(login(correo, "clave-equivocada-" + i)))
+                    .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(post("/api/auth/login")
+                        .contentType("application/json")
+                        .content(login(correo, PASSWORD)))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
     void endpointPrivadoSinSesionResponde401() throws Exception {
         mvc.perform(get("/api/tickets")).andExpect(status().isUnauthorized());
     }
