@@ -1,0 +1,64 @@
+# Entorno local completo: MySQL, backend, frontend y proxy. Solo escucha en 127.0.0.1.
+# Uso: copiar .env.example a .env, completar los valores y ejecutar: docker compose up -d --build
+name: sunkan-local
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-sunkan}
+      MYSQL_USER: ${DB_USER:-sunkan}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD en .env}
+    volumes:
+      - sunkan_local_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks:
+      - data
+
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - edge
+      - data
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_BASE_PATH: /front-1/
+        VITE_API_BASE: /api-1
+    networks:
+      - edge
+
+  gateway:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./infra/gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/gateway/sunkan-upstreams.conf:/etc/nginx/sunkan-upstreams.conf:ro
+      - ./infra/gateway/sunkan-locations.conf:/etc/nginx/sunkan-locations.conf:ro
+    ports:
+      - "127.0.0.1:8088:80"
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - edge
+
+networks:
+  # La base de datos solo es alcanzable por el backend. El proxy y el frontend no la ven.
+  edge: {}
+  data: {}
+
+volumes:
+  sunkan_local_db: {}
