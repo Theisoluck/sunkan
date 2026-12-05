@@ -99,6 +99,16 @@ class SeguridadYAccesoTest {
                         .contentType("application/json")
                         .content(login(correo, PASSWORD)))
                 .andExpect(status().isTooManyRequests());
+
+        // Desde otra IP, la misma cuenta sigue pudiendo iniciar sesión: un atacante no bloquea a la víctima.
+        mvc.perform(post("/api/auth/login")
+                        .with(req -> {
+                            req.setRemoteAddr("10.20.30.40");
+                            return req;
+                        })
+                        .contentType("application/json")
+                        .content(login(correo, PASSWORD)))
+                .andExpect(status().isOk());
     }
 
     @Test

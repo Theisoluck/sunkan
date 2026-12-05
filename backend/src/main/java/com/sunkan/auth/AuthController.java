@@ -7,6 +7,7 @@ import com.sunkan.security.UsuarioSesion;
 import com.sunkan.usuario.Usuario;
 import com.sunkan.usuario.UsuarioDto;
 import com.sunkan.usuario.UsuarioRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -63,9 +64,10 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<UsuarioDto.Respuesta> login(@Valid @RequestBody LoginRequest r) {
+    public ResponseEntity<UsuarioDto.Respuesta> login(@Valid @RequestBody LoginRequest r, HttpServletRequest request) {
         String correo = r.correo().trim().toLowerCase(Locale.ROOT);
-        if (intentos.bloqueado(correo)) {
+        String ip = ipCliente(request);
+        if (intentos.bloqueado(correo, ip)) {
             throw new DemasiadosIntentosException();
         }
 
@@ -77,12 +79,12 @@ public class AuthController {
                 .filter(x -> coincide)
                 .orElse(null);
         if (u == null) {
-            if (intentos.registrarFallo(correo)) {
+            if (intentos.registrarFallo(correo, ip)) {
                 log.warn("Inicio de sesión bloqueado temporalmente por intentos fallidos");
             }
             throw new BadCredentialsException("Credenciales inválidas");
         }
-        intentos.reiniciar(correo);
+        intentos.reiniciar(correo, ip);
 
         String token = jwtService.generar(u.getId());
         ResponseCookie cookie = ResponseCookie.from(JwtAuthFilter.COOKIE, token)
@@ -95,6 +97,22 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(UsuarioDto.Respuesta.de(u));
+    }
+
+    /**
+     * IP real del cliente. El backend solo es alcanzable a través del proxy Nginx, que agrega la IP de
+     * conexión al final de X-Forwarded-For. Se toma el último valor: los anteriores los puede inventar el cliente.
+     */
+    static String ipCliente(HttpServletRequest request) {
+        String reenviada = request.getHeader("X-Forwarded-For");
+        if (reenviada != null && !reenviada.isBlank()) {
+            String[] partes = reenviada.split(",");
+            String ultima = partes[partes.length - 1].trim();
+            if (!ultima.isEmpty()) {
+                return ultima;
+            }
+        }
+        return request.getRemoteAddr();
     }
 
     @PostMapping("/logout")
