@@ -111,7 +111,7 @@ td input:focus-visible, td select:focus-visible, .boton:focus-visible, a:focus-v
 .comentario small { margin-left: 0.5rem; }
 .comentario p { margin: 0.4rem 0 0; white-space: pre-wrap; }
 
-.tabla-contenedor { overflow-x: auto; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); }
+.tabla-contenedor { position: relative; overflow-x: auto; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); }
 .tabla { width: 100%; border-collapse: collapse; min-width: 640px; }
 .tabla th, .tabla td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--borde); vertical-align: middle; }
 .tabla th { font-size: 0.85rem; color: var(--texto-suave); background: #f8fafc; }
@@ -124,5 +124,5 @@ td input:focus-visible, td select:focus-visible, .boton:focus-visible, a:focus-v
   .usuario { width: 100%; justify-content: space-between; }
   .encabezado-seccion .acciones { width: 100%; }
   .boton { width: 100%; }
-  .acciones .boton, .tabla td .boton { width: auto; }
+  .acciones .boton, .tabla td .boton, .usuario .boton { width: auto; }
 }
