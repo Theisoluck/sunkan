@@ -16,7 +16,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Lee el JWT de la cookie HttpOnly, valida la firma y recarga el usuario desde la base.
+ * Lee el JWT de la cookie de sesión, valida la firma y recarga el usuario desde la base.
  * Si el usuario fue desactivado o cambió de rol, el cambio aplica de inmediato.
  */
 public class JwtAuthFilter extends OncePerRequestFilter {
