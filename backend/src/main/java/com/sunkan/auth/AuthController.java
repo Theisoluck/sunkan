@@ -37,15 +37,18 @@ public class AuthController {
     private final JwtService jwtService;
     private final PasswordEncoder encoder;
     private final boolean cookieSecure;
+    private final String cookiePath;
 
     public AuthController(UsuarioRepository usuarios,
                           JwtService jwtService,
                           PasswordEncoder encoder,
-                          @Value("${sunkan.cookie-secure:true}") boolean cookieSecure) {
+                          @Value("${sunkan.cookie-secure:true}") boolean cookieSecure,
+                          @Value("${sunkan.cookie-path:/}") String cookiePath) {
         this.usuarios = usuarios;
         this.jwtService = jwtService;
         this.encoder = encoder;
         this.cookieSecure = cookieSecure;
+        this.cookiePath = cookiePath;
     }
 
     @PostMapping("/login")
@@ -58,7 +61,7 @@ public class AuthController {
         String token = jwtService.generar(u.getId());
         ResponseCookie cookie = ResponseCookie.from(JwtAuthFilter.COOKIE, token)
                 .secure(cookieSecure)
-                .path("/")
+                .path(cookiePath)
                 .maxAge(Duration.ofMinutes(jwtService.minutos()))
                 .build();
         return ResponseEntity.ok()
@@ -70,7 +73,7 @@ public class AuthController {
     public ResponseEntity<Void> logout() {
         ResponseCookie expirada = ResponseCookie.from(JwtAuthFilter.COOKIE, "")
                 .secure(cookieSecure)
-                .path("/")
+                .path(cookiePath)
                 .maxAge(Duration.ZERO)
                 .build();
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, expirada.toString()).build();
