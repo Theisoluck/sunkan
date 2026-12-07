@@ -24,6 +24,8 @@ sunkan:
     secret: ${JWT_SECRET:}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:480}
   cookie-secure: ${COOKIE_SECURE:true}
+  # Ruta de la cookie de sesion: la ruta de la API de cada entorno (/api-1/ o /test/api-1/).
+  cookie-path: ${COOKIE_PATH:/}
   admin:
     correo: ${SUPER_ADMIN_EMAIL:}
     password: ${SUPER_ADMIN_PASSWORD:}
