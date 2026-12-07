@@ -1,32 +1,35 @@
-# Despliegue de Sunkan en el servidor compartido (lo ejecuta Jenkins).
-# El backend y el frontend no publican puertos en el host: se llega a ellos por el proxy.
-# La base de datos es el MySQL compartido del servidor, el único que publica el puerto 3306,
-# y debe estar conectado a la red indicada en MYSQL_NETWORK.
-# Uso: SUNKAN_ENTORNO=test docker compose -f docker-compose.deploy.yml -p sunkan-test up -d --build
+# Despliegue de Sunkan en el servidor (lo ejecuta Jenkins con el .env de la credencial).
+# El backend y el frontend no publican puertos en el host: el proxy inverso los alcanza por la red red-proxy.
+# La base de datos es el MySQL compartido del servidor (infra/servidor), conectado a la red red-mysql-1.
+# Uso: docker compose -f docker-compose.deploy.yml -p sunkan-<entorno> up -d --build
 
 services:
   backend:
     build: ./backend
-    container_name: ${SUNKAN_ENTORNO:?Define SUNKAN_ENTORNO (test o prod)}-sunkan-backend
+    image: sunkan-backend:${SUNKAN_ENTORNO:?Define SUNKAN_ENTORNO (test o prod)}
+    container_name: ${SUNKAN_ENTORNO}-sunkan-backend
     env_file: .env
     networks:
-      - edge
-      - data
+      - red-proxy
+      - red-mysql
     restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
       args:
-        VITE_BASE_PATH: /front-1/
-        VITE_API_BASE: /api-1
-    container_name: ${SUNKAN_ENTORNO:?Define SUNKAN_ENTORNO (test o prod)}-sunkan-frontend
+        VITE_BASE_PATH: ${FRONT_BASE:?Define FRONT_BASE, por ejemplo /front-1/}
+        VITE_API_BASE: ${API_BASE:?Define API_BASE, por ejemplo /api-1}
+    image: sunkan-frontend:${SUNKAN_ENTORNO}
+    container_name: ${SUNKAN_ENTORNO}-sunkan-frontend
     networks:
-      - edge
+      - red-proxy
     restart: unless-stopped
 
 networks:
-  edge: {}
-  data:
-    name: ${MYSQL_NETWORK:?Define MYSQL_NETWORK en el archivo de entorno}
+  red-proxy:
+    name: red-proxy
+    external: true
+  red-mysql:
+    name: red-mysql-1
     external: true

@@ -1,0 +1,65 @@
+# Infraestructura compartida del EC2 para los 3 proyectos de la integradora (diagrama de la integradora):
+# - proxy: Nginx como proxy inverso unico, HTTP (80) y HTTPS (443) para todas las apps.
+# - certbot: genera y renueva los certificados SSL del dominio de DuckDNS (fullchain.pem y privkey.pem).
+# - mysql: un solo contenedor MySQL 8 para las bases de test y prod de los 3 proyectos, puerto 3306.
+# Redes: red-proxy une el proxy con los frontends y backends; red-mysql-N une MySQL solo con los backends del proyecto N.
+# Uso en el servidor: copiar .env.example a .env, completar y ejecutar: docker compose up -d
+name: integradora
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD en .env}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - red-mysql-1
+      - red-mysql-2
+      - red-mysql-3
+    restart: unless-stopped
+
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/integradora.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/locations:/etc/nginx/locations:ro
+      - certbot-conf:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+    # Recarga la configuracion cada 6 horas para tomar los certificados renovados.
+    command: /bin/sh -c 'while :; do sleep 6h & wait $${!}; nginx -s reload; done & nginx -g "daemon off;"'
+    networks:
+      - red-proxy
+    restart: unless-stopped
+
+  certbot:
+    image: certbot/certbot
+    container_name: certbot
+    volumes:
+      - certbot-conf:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    # Intenta renovar cada 12 horas. Certbot solo renueva cuando faltan menos de 30 dias para que expire.
+    entrypoint: /bin/sh -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot; sleep 12h & wait $${!}; done'
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  certbot-conf:
+  certbot-www:
+
+networks:
+  red-proxy:
+    name: red-proxy
+  red-mysql-1:
+    name: red-mysql-1
+  red-mysql-2:
+    name: red-mysql-2
+  red-mysql-3:
+    name: red-mysql-3
