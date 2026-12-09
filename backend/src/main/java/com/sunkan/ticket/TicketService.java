@@ -46,7 +46,7 @@ public class TicketService {
             case ADMIN_AREA -> s.areaId() == null
                     ? List.of()
                     : tickets.findByAreaIdOrderByActualizadoEnDesc(s.areaId());
-            case EMPLEADO -> tickets.findByCreadorIdOrAsignadoIdOrderByActualizadoEnDesc(s.id(), s.id());
+            case EMPLEADO -> tickets.findByAsignadoIdOrderByActualizadoEnDesc(s.id());
         };
         return lista.stream()
                 .filter(t -> estado == null || t.getEstado() == estado)
@@ -61,27 +61,19 @@ public class TicketService {
     }
 
     public TicketDto.Respuesta crear(UsuarioSesion s, TicketDto.Crear r) {
-        Area area;
-        if (s.rol() == Rol.SUPER_ADMIN) {
-            if (r.areaId() == null) {
-                throw new ReglaNegocioException("Debes indicar el área del ticket");
-            }
-            area = areaActiva(r.areaId());
-        } else {
-            if (s.areaId() == null) {
-                throw new PermisoDenegadoException("Tu cuenta no tiene un área asignada");
-            }
-            if (r.areaId() != null && !r.areaId().equals(s.areaId())) {
-                throw new PermisoDenegadoException("Solo puedes crear tickets en tu área");
-            }
-            area = areaActiva(s.areaId());
+        if (s.rol() != Rol.ADMIN_AREA) {
+            throw new PermisoDenegadoException("Solo el administrador de área crea tickets en su área");
         }
+        if (s.areaId() == null) {
+            throw new PermisoDenegadoException("Tu cuenta no tiene un área asignada");
+        }
+        if (r.areaId() != null && !r.areaId().equals(s.areaId())) {
+            throw new PermisoDenegadoException("Solo puedes crear tickets en tu área");
+        }
+        Area area = areaActiva(s.areaId());
 
         Usuario asignado = null;
         if (r.asignadoId() != null) {
-            if (s.rol() == Rol.EMPLEADO) {
-                throw new PermisoDenegadoException("No puedes asignar tickets");
-            }
             asignado = empleadoDeArea(r.asignadoId(), area.getId());
         }
 
@@ -106,6 +98,9 @@ public class TicketService {
                     || r.asignadoId() != null || r.desasignar();
             if (otrosCambios) {
                 throw new PermisoDenegadoException("Solo puedes cambiar el estado del ticket");
+            }
+            if (t.getEstado() == Estado.CERRADO || r.estado() == Estado.CERRADO) {
+                throw new PermisoDenegadoException("Solo el administrador de área puede cerrar o reabrir el ticket");
             }
             if (r.estado() != null) {
                 t.setEstado(r.estado());
@@ -164,7 +159,7 @@ public class TicketService {
         return switch (s.rol()) {
             case SUPER_ADMIN -> true;
             case ADMIN_AREA -> Objects.equals(t.getArea().getId(), s.areaId());
-            case EMPLEADO -> s.id().equals(t.getCreador().getId()) || esAsignadoA(t, s);
+            case EMPLEADO -> esAsignadoA(t, s);
         };
     }
 

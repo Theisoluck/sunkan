@@ -9,5 +9,5 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
     List<Ticket> findByAreaIdOrderByActualizadoEnDesc(Long areaId);
 
-    List<Ticket> findByCreadorIdOrAsignadoIdOrderByActualizadoEnDesc(Long creadorId, Long asignadoId);
+    List<Ticket> findByAsignadoIdOrderByActualizadoEnDesc(Long asignadoId);
 }

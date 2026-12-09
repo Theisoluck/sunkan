@@ -1,6 +1,8 @@
 :root {
-  --azul: #1e3a8a;
-  --azul-claro: #93c5fd;
+  --azul: #facc15;
+  --azul-claro: #fde047;
+  --azul-texto: #1f2937;
+  --amarillo-texto: #854d0e;
   --fondo: #f4f6fb;
   --tarjeta: #ffffff;
   --texto: #0f172a;
@@ -30,18 +32,18 @@ h2 { font-size: 1.1rem; margin: 0 0 0.6rem; }
 
 .cabecera {
   display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;
-  padding: 0.75rem 1.25rem; background: var(--azul); color: #fff;
+  padding: 0.75rem 1.25rem; background: var(--azul); color: var(--azul-texto);
 }
 .marca { font-weight: 700; font-size: 1.2rem; letter-spacing: 0.02em; }
 .menu { display: flex; gap: 0.25rem; flex: 1; flex-wrap: wrap; }
 .menu a {
-  color: #dbeafe; text-decoration: none; padding: 0.4rem 0.7rem; border-radius: 8px;
+  color: var(--azul-texto); text-decoration: none; padding: 0.4rem 0.7rem; border-radius: 8px;
 }
-.menu a:hover, .menu a:focus-visible { background: rgba(255, 255, 255, 0.12); color: #fff; }
-.menu a.active { background: #fff; color: var(--azul); font-weight: 600; }
+.menu a:hover, .menu a:focus-visible { background: rgba(31, 41, 55, 0.12); color: var(--azul-texto); }
+.menu a.active { background: #fff; color: var(--azul-texto); font-weight: 600; }
 .usuario { display: flex; align-items: center; gap: 0.75rem; }
 .usuario-datos { display: flex; flex-direction: column; line-height: 1.2; }
-.usuario-datos small { color: #bfdbfe; }
+.usuario-datos small { color: var(--azul-texto); }
 
 .aviso-sin-conexion {
   background: #fef3c7; color: #78350f; padding: 0.6rem 1.25rem; border-bottom: 1px solid #f59e0b;
@@ -78,18 +80,18 @@ td input:focus-visible, td select:focus-visible, .boton:focus-visible, a:focus-v
 
 .boton {
   font: inherit; font-weight: 600; cursor: pointer; border: 0; border-radius: 8px;
-  padding: 0.55rem 1rem; background: var(--azul); color: #fff; min-height: 40px;
+  padding: 0.55rem 1rem; background: var(--azul); color: var(--azul-texto); min-height: 40px;
 }
 .boton:disabled { opacity: 0.6; cursor: not-allowed; }
 .boton.secundario { background: #e2e8f0; color: var(--texto); }
 .boton.secundario:hover { background: #cbd5e1; }
 .boton.peligro { background: var(--error); }
 
-.enlace-volver { color: var(--azul); }
+.enlace-volver { color: var(--amarillo-texto); }
 
 .acceso { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
 .acceso-form { width: 100%; max-width: 380px; }
-.acceso-form h1 { margin-bottom: 0; color: var(--azul); }
+.acceso-form h1 { margin-bottom: 0; color: var(--amarillo-texto); }
 
 .lista-tickets { list-style: none; padding: 0; margin: 0; }
 .ticket { display: flex; flex-direction: column; gap: 0.4rem; color: var(--texto); text-decoration: none; }
@@ -98,7 +100,7 @@ td input:focus-visible, td select:focus-visible, .boton:focus-visible, a:focus-v
 .ticket-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; font-size: 0.88rem; }
 
 .etiqueta { padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #e2e8f0; }
-.estado-abierto { background: #dbeafe; color: #1e3a8a; }
+.estado-abierto { background: #fef08a; color: #713f12; }
 .estado-en_proceso { background: #fef9c3; color: #713f12; }
 .estado-cerrado { background: #dcfce7; color: #14532d; }
 .prioridad-alta { background: #fee2e2; color: #7f1d1d; }
