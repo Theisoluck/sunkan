@@ -107,7 +107,7 @@ class SeguridadYAccesoTest {
 
     @Test
     void adminDeAreaNoVeTicketDeOtraArea() throws Exception {
-        long idTicket = crearTicket(sesion(correoSuper), areaB.getId());
+        long idTicket = crearTicket(sesion(correoAdminB), areaB.getId());
 
         mvc.perform(get("/api/tickets/" + idTicket).cookie(sesion(correoAdminA)))
                 .andExpect(status().isNotFound());
@@ -154,6 +154,15 @@ class SeguridadYAccesoTest {
                         .content("{\"estado\":\"EN_PROCESO\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("EN_PROCESO"));
+    }
+
+    @Test
+    void superAdminNoCreaTickets() throws Exception {
+        mvc.perform(post("/api/tickets")
+                        .cookie(sesion(correoSuper))
+                        .contentType("application/json")
+                        .content("{\"titulo\":\"Ticket del superadmin\",\"prioridad\":\"MEDIA\",\"areaId\":" + areaA.getId() + "}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

@@ -66,9 +66,9 @@ describe('reglas del flujo', () => {
     expect(puedeCerrar(empleadoA, ticketA)).toBe(false);
   });
 
-  it('el empleado no crea tickets', () => {
+  it('solo el administrador de área crea tickets', () => {
     expect(puedeCrearTicket(empleadoA)).toBe(false);
     expect(puedeCrearTicket(adminA)).toBe(true);
-    expect(puedeCrearTicket(superAdmin)).toBe(true);
+    expect(puedeCrearTicket(superAdmin)).toBe(false);
   });
 });

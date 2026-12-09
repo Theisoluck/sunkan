@@ -50,5 +50,5 @@ export function puedeComentar(usuario, ticket) {
 }
 
 export function puedeCrearTicket(usuario) {
-  return usuario?.rol === ROLES.SUPER_ADMIN || usuario?.rol === ROLES.ADMIN_AREA;
+  return usuario?.rol === ROLES.ADMIN_AREA;
 }

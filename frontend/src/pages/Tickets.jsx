@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
-import { ESTADOS, PRIORIDADES, ROLES, etiqueta, puedeCrearTicket } from '../lib/permisos.js';
+import { ESTADOS, PRIORIDADES, etiqueta, puedeCrearTicket } from '../lib/permisos.js';
 import { useSesion } from '../lib/sesion.jsx';
 
-const FORMULARIO_VACIO = { titulo: '', descripcion: '', prioridad: 'MEDIA', areaId: '' };
+const FORMULARIO_VACIO = { titulo: '', descripcion: '', prioridad: 'MEDIA' };
 
 export default function Tickets() {
   const { usuario } = useSesion();
   const [tickets, setTickets] = useState([]);
-  const [areas, setAreas] = useState([]);
   const [filtroEstado, setFiltroEstado] = useState('');
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -33,10 +32,6 @@ export default function Tickets() {
     cargar();
   }, [cargar]);
 
-  useEffect(() => {
-    api.get('/areas').then((lista) => setAreas(lista.filter((a) => a.activo))).catch(() => {});
-  }, []);
-
   async function crear(evento) {
     evento.preventDefault();
     setError('');
@@ -46,9 +41,6 @@ export default function Tickets() {
       descripcion: formulario.descripcion || null,
       prioridad: formulario.prioridad,
     };
-    if (usuario.rol === ROLES.SUPER_ADMIN) {
-      cuerpo.areaId = Number(formulario.areaId);
-    }
     try {
       await api.post('/tickets', cuerpo);
       setFormulario(FORMULARIO_VACIO);
@@ -117,21 +109,6 @@ export default function Tickets() {
                 ))}
               </select>
             </label>
-            {usuario.rol === ROLES.SUPER_ADMIN && (
-              <label className="campo">
-                <span>Área</span>
-                <select
-                  required
-                  value={formulario.areaId}
-                  onChange={(e) => setFormulario({ ...formulario, areaId: e.target.value })}
-                >
-                  <option value="">Selecciona un área</option>
-                  {areas.map((a) => (
-                    <option key={a.id} value={a.id}>{a.nombre}</option>
-                  ))}
-                </select>
-              </label>
-            )}
           </div>
           <div className="acciones">
             <button type="submit" className="boton" disabled={guardando}>

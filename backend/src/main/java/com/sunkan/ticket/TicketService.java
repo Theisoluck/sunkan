@@ -61,30 +61,19 @@ public class TicketService {
     }
 
     public TicketDto.Respuesta crear(UsuarioSesion s, TicketDto.Crear r) {
-        if (s.rol() == Rol.EMPLEADO) {
-            throw new PermisoDenegadoException("Los empleados no crean tickets: tu administrador de área lo crea y te lo asigna");
+        if (s.rol() != Rol.ADMIN_AREA) {
+            throw new PermisoDenegadoException("Solo el administrador de área crea tickets en su área");
         }
-        Area area;
-        if (s.rol() == Rol.SUPER_ADMIN) {
-            if (r.areaId() == null) {
-                throw new ReglaNegocioException("Debes indicar el área del ticket");
-            }
-            area = areaActiva(r.areaId());
-        } else {
-            if (s.areaId() == null) {
-                throw new PermisoDenegadoException("Tu cuenta no tiene un área asignada");
-            }
-            if (r.areaId() != null && !r.areaId().equals(s.areaId())) {
-                throw new PermisoDenegadoException("Solo puedes crear tickets en tu área");
-            }
-            area = areaActiva(s.areaId());
+        if (s.areaId() == null) {
+            throw new PermisoDenegadoException("Tu cuenta no tiene un área asignada");
         }
+        if (r.areaId() != null && !r.areaId().equals(s.areaId())) {
+            throw new PermisoDenegadoException("Solo puedes crear tickets en tu área");
+        }
+        Area area = areaActiva(s.areaId());
 
         Usuario asignado = null;
         if (r.asignadoId() != null) {
-            if (s.rol() == Rol.EMPLEADO) {
-                throw new PermisoDenegadoException("No puedes asignar tickets");
-            }
             asignado = empleadoDeArea(r.asignadoId(), area.getId());
         }
 
