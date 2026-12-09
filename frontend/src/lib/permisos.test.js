@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROLES, etiqueta, ESTADOS, puedeCambiarEstado, puedeComentar, puedeGestionar } from './permisos.js';
+import { ROLES, etiqueta, ESTADOS, puedeCambiarEstado, puedeCerrar, puedeComentar, puedeCrearTicket, puedeGestionar } from './permisos.js';
 
 const superAdmin = { id: 1, rol: ROLES.SUPER_ADMIN, areaId: null };
 const adminA = { id: 2, rol: ROLES.ADMIN_AREA, areaId: 10 };
@@ -39,9 +39,13 @@ describe('puedeCambiarEstado', () => {
 });
 
 describe('puedeComentar', () => {
-  it('el creador del ticket puede comentar aunque no esté asignado', () => {
-    const creadoPorEmpleado = { ...ticketB, creadorId: 3, areaId: 10 };
-    expect(puedeComentar(empleadoA, creadoPorEmpleado)).toBe(true);
+  it('el empleado puede comentar los tickets asignados a él', () => {
+    expect(puedeComentar(empleadoA, ticketA)).toBe(true);
+  });
+
+  it('el creador que no está asignado ya no puede comentar', () => {
+    const creadoPorEmpleado = { ...ticketB, creadorId: 3, asignadoId: null, areaId: 10 };
+    expect(puedeComentar(empleadoA, creadoPorEmpleado)).toBe(false);
   });
 
   it('un empleado sin relación con el ticket no puede comentar', () => {
@@ -53,5 +57,18 @@ describe('etiqueta', () => {
   it('devuelve el texto del catálogo y, si no existe, el valor original', () => {
     expect(etiqueta(ESTADOS, 'EN_PROCESO')).toBe('En proceso');
     expect(etiqueta(ESTADOS, 'DESCONOCIDO')).toBe('DESCONOCIDO');
+  });
+});
+
+describe('reglas del flujo', () => {
+  it('solo el administrador de área y el superadmin cierran tickets', () => {
+    expect(puedeCerrar(adminA, ticketA)).toBe(true);
+    expect(puedeCerrar(empleadoA, ticketA)).toBe(false);
+  });
+
+  it('el empleado no crea tickets', () => {
+    expect(puedeCrearTicket(empleadoA)).toBe(false);
+    expect(puedeCrearTicket(adminA)).toBe(true);
+    expect(puedeCrearTicket(superAdmin)).toBe(true);
   });
 });

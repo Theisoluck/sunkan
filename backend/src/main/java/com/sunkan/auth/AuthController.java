@@ -61,6 +61,8 @@ public class AuthController {
         String token = jwtService.generar(u.getId());
         ResponseCookie cookie = ResponseCookie.from(JwtAuthFilter.COOKIE, token)
                 .secure(cookieSecure)
+                .httpOnly(true)
+                .sameSite("Lax")
                 .path(cookiePath)
                 .maxAge(Duration.ofMinutes(jwtService.minutos()))
                 .build();
@@ -73,6 +75,8 @@ public class AuthController {
     public ResponseEntity<Void> logout() {
         ResponseCookie expirada = ResponseCookie.from(JwtAuthFilter.COOKIE, "")
                 .secure(cookieSecure)
+                .httpOnly(true)
+                .sameSite("Lax")
                 .path(cookiePath)
                 .maxAge(Duration.ZERO)
                 .build();

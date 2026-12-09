@@ -6,6 +6,7 @@ import {
   PRIORIDADES,
   etiqueta,
   puedeCambiarEstado,
+  puedeCerrar,
   puedeComentar,
   puedeGestionar,
 } from '../lib/permisos.js';
@@ -109,7 +110,7 @@ export default function TicketDetalle() {
               disabled={!cambiaEstado}
               onChange={(e) => actualizar({ estado: e.target.value })}
             >
-              {ESTADOS.map((e) => (
+              {ESTADOS.filter((e) => e.valor !== 'CERRADO' || puedeCerrar(usuario, ticket) || ticket.estado === 'CERRADO').map((e) => (
                 <option key={e.valor} value={e.valor}>{e.texto}</option>
               ))}
             </select>

@@ -39,11 +39,16 @@ export function puedeCambiarEstado(usuario, ticket) {
   return usuario?.rol === ROLES.EMPLEADO && ticket?.asignadoId === usuario.id;
 }
 
+export function puedeCerrar(usuario, ticket) {
+  return puedeGestionar(usuario, ticket);
+}
+
 export function puedeComentar(usuario, ticket) {
   if (!usuario || !ticket) return false;
   if (puedeGestionar(usuario, ticket)) return true;
-  return (
-    usuario.rol === ROLES.EMPLEADO &&
-    (ticket.creadorId === usuario.id || ticket.asignadoId === usuario.id)
-  );
+  return usuario.rol === ROLES.EMPLEADO && ticket.asignadoId === usuario.id;
+}
+
+export function puedeCrearTicket(usuario) {
+  return usuario?.rol === ROLES.SUPER_ADMIN || usuario?.rol === ROLES.ADMIN_AREA;
 }

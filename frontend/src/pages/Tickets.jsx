@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
-import { ESTADOS, PRIORIDADES, ROLES, etiqueta } from '../lib/permisos.js';
+import { ESTADOS, PRIORIDADES, ROLES, etiqueta, puedeCrearTicket } from '../lib/permisos.js';
 import { useSesion } from '../lib/sesion.jsx';
 
 const FORMULARIO_VACIO = { titulo: '', descripcion: '', prioridad: 'MEDIA', areaId: '' };
@@ -75,9 +75,11 @@ export default function Tickets() {
               ))}
             </select>
           </label>
-          <button type="button" className="boton" onClick={() => setMostrarFormulario((v) => !v)}>
-            {mostrarFormulario ? 'Cerrar' : 'Nuevo ticket'}
-          </button>
+          {puedeCrearTicket(usuario) && (
+            <button type="button" className="boton" onClick={() => setMostrarFormulario((v) => !v)}>
+              {mostrarFormulario ? 'Cerrar' : 'Nuevo ticket'}
+            </button>
+          )}
         </div>
       </div>
 

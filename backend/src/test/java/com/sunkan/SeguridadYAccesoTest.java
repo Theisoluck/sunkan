@@ -71,7 +71,9 @@ class SeguridadYAccesoTest {
                         .contentType("application/json")
                         .content(login(correoAdminA, PASSWORD)))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Set-Cookie", containsString(COOKIE + "=")));
+                .andExpect(header().string("Set-Cookie", containsString(COOKIE + "=")))
+                .andExpect(header().string("Set-Cookie", containsString("HttpOnly")))
+                .andExpect(header().string("Set-Cookie", containsString("SameSite=")));
     }
 
     @Test
@@ -152,6 +154,51 @@ class SeguridadYAccesoTest {
                         .content("{\"estado\":\"EN_PROCESO\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("EN_PROCESO"));
+    }
+
+    @Test
+    void empleadoNoPuedeCrearTickets() throws Exception {
+        mvc.perform(post("/api/tickets")
+                        .cookie(sesion(correoEmpleadoA))
+                        .contentType("application/json")
+                        .content("{\"titulo\":\"Reporte del empleado\",\"prioridad\":\"MEDIA\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void empleadoSoloVeTicketsAsignadosAEl() throws Exception {
+        long idTicket = crearTicket(sesion(correoAdminA), areaA.getId());
+
+        mvc.perform(get("/api/tickets").cookie(sesion(correoEmpleadoA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + idTicket + ")]").doesNotExist());
+
+        mvc.perform(get("/api/tickets/" + idTicket).cookie(sesion(correoEmpleadoA)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void soloElAdministradorDeAreaCierraElTicket() throws Exception {
+        long idTicket = crearTicket(sesion(correoAdminA), areaA.getId());
+        Long idEmpleado = usuarios.findByCorreoIgnoreCase(correoEmpleadoA).orElseThrow().getId();
+        mvc.perform(put("/api/tickets/" + idTicket)
+                        .cookie(sesion(correoAdminA))
+                        .contentType("application/json")
+                        .content("{\"asignadoId\":" + idEmpleado + "}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(put("/api/tickets/" + idTicket)
+                        .cookie(sesion(correoEmpleadoA))
+                        .contentType("application/json")
+                        .content("{\"estado\":\"CERRADO\"}"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(put("/api/tickets/" + idTicket)
+                        .cookie(sesion(correoAdminA))
+                        .contentType("application/json")
+                        .content("{\"estado\":\"CERRADO\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("CERRADO"));
     }
 
     @Test
