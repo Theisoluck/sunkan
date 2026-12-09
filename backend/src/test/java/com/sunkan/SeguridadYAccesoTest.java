@@ -199,6 +199,12 @@ class SeguridadYAccesoTest {
                         .content("{\"estado\":\"CERRADO\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("CERRADO"));
+
+        mvc.perform(put("/api/tickets/" + idTicket)
+                        .cookie(sesion(correoEmpleadoA))
+                        .contentType("application/json")
+                        .content("{\"estado\":\"EN_PROCESO\"}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

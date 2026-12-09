@@ -110,8 +110,8 @@ public class TicketService {
             if (otrosCambios) {
                 throw new PermisoDenegadoException("Solo puedes cambiar el estado del ticket");
             }
-            if (r.estado() == Estado.CERRADO) {
-                throw new PermisoDenegadoException("Solo el administrador de área puede cerrar el ticket");
+            if (t.getEstado() == Estado.CERRADO || r.estado() == Estado.CERRADO) {
+                throw new PermisoDenegadoException("Solo el administrador de área puede cerrar o reabrir el ticket");
             }
             if (r.estado() != null) {
                 t.setEstado(r.estado());
