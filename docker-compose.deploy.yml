@@ -1,6 +1,6 @@
 # Despliegue de Sunkan en el servidor (lo ejecuta Jenkins con el .env de la credencial).
 # El backend y el frontend publican su puerto en el host (FRONT_PORT y BACK_PORT): el Nginx de ~/environment
-# los alcanza por host.docker.internal:PUERTO. La red red-proxy se conserva.
+# los alcanza por host.docker.internal:PUERTO. Front y back comparten la red interna del proyecto (default).
 # La base de datos es el MySQL compartido del servidor (infra/servidor), conectado a la red red-mysql-1.
 # Uso: docker compose -f docker-compose.deploy.yml -p sunkan-<entorno> up -d --build
 
@@ -13,7 +13,7 @@ services:
     ports:
       - "${BACK_PORT:?Define BACK_PORT, por ejemplo 8111 en test u 8101 en prod}:8080"
     networks:
-      - red-proxy
+      - default
       - red-mysql
     restart: unless-stopped
 
@@ -28,13 +28,10 @@ services:
     ports:
       - "${FRONT_PORT:?Define FRONT_PORT, por ejemplo 3111 en test o 3101 en prod}:80"
     networks:
-      - red-proxy
+      - default
     restart: unless-stopped
 
 networks:
-  red-proxy:
-    name: red-proxy
-    external: true
   red-mysql:
     name: red-mysql-1
     external: true
