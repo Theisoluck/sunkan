@@ -34,8 +34,8 @@ export default function Login() {
   return (
     <main className="acceso">
       <form className="tarjeta acceso-form" onSubmit={enviar} noValidate={false}>
-        <h1>Sunkan</h1>
-        <p className="texto-suave">Gestión de tickets por áreas</p>
+        <h1>Skeler </h1>
+        
 
         <label className="campo">
           <span>Correo</span>
