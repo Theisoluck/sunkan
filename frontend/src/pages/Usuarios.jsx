@@ -1,3 +1,4 @@
+// Página de usuarios (solo super administrador): crear cuentas, editarlas y activarlas o desactivarlas.
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { ETIQUETA_ROL, ROLES } from '../lib/permisos.js';
@@ -12,6 +13,7 @@ export default function Usuarios() {
   const [edicion, setEdicion] = useState(NUEVO_VACIO);
   const [error, setError] = useState('');
 
+  // Trae usuarios y áreas al mismo tiempo.
   async function cargar() {
     try {
       const [lista, catalogoAreas] = await Promise.all([api.get('/usuarios'), api.get('/areas')]);
@@ -26,6 +28,7 @@ export default function Usuarios() {
     cargar();
   }, []);
 
+  // Arma el JSON para el backend. El super administrador no lleva área y la contraseña solo se envía si se escribió.
   function cuerpoDesde(datos, incluirActivo) {
     const requiereArea = datos.rol !== ROLES.SUPER_ADMIN;
     return {
@@ -38,6 +41,7 @@ export default function Usuarios() {
     };
   }
 
+  // Crea la cuenta y limpia el formulario.
   async function crear(evento) {
     evento.preventDefault();
     setError('');
@@ -50,6 +54,7 @@ export default function Usuarios() {
     }
   }
 
+  // Pasa la fila a modo edición. La contraseña empieza vacía: si no se escribe, no cambia.
   function empezarEdicion(u) {
     setEditandoId(u.id);
     setEdicion({
@@ -62,6 +67,7 @@ export default function Usuarios() {
     });
   }
 
+  // Guarda los cambios de la fila.
   async function guardarEdicion(id) {
     setError('');
     try {
@@ -73,6 +79,7 @@ export default function Usuarios() {
     }
   }
 
+  // Activa o desactiva la cuenta sin cambiar sus otros datos.
   async function cambiarActivo(u) {
     setError('');
     try {
@@ -123,6 +130,7 @@ export default function Usuarios() {
               ))}
             </select>
           </label>
+          {/* El área solo se pide para administrador de área y empleado. */}
           {nuevo.rol !== ROLES.SUPER_ADMIN && (
             <label className="campo">
               <span>Área</span>

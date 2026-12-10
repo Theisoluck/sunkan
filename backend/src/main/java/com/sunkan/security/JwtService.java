@@ -13,6 +13,10 @@ import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+/**
+ * Genera y valida los JWT de sesión, firmados con HMAC-SHA y la llave JWT_SECRET.
+ * El token solo guarda el id del usuario y sus fechas de emisión y expiración.
+ */
 @Service
 public class JwtService {
 
@@ -21,6 +25,7 @@ public class JwtService {
     private final SecretKey llave;
     private final long minutos;
 
+    // Si la llave falta o es corta, el backend no arranca. Así nunca corre con una firma débil.
     public JwtService(@Value("${sunkan.jwt.secret:}") String secreto,
                       @Value("${sunkan.jwt.expiration-minutes:480}") long minutos) {
         byte[] bytes = secreto.getBytes(StandardCharsets.UTF_8);
@@ -31,6 +36,7 @@ public class JwtService {
         this.minutos = minutos;
     }
 
+    /** Crea un token con vigencia de JWT_EXPIRATION_MINUTES (480 por defecto, 8 horas). */
     public String generar(Long usuarioId) {
         Instant ahora = Instant.now();
         return Jwts.builder()
@@ -41,10 +47,12 @@ public class JwtService {
                 .compact();
     }
 
+    /** Minutos de vigencia. También define la duración de la cookie. */
     public long minutos() {
         return minutos;
     }
 
+    /** Verifica firma y expiración. Devuelve el id del usuario o vacío si el token no es válido. */
     public Optional<Long> validar(String token) {
         try {
             Claims claims = Jwts.parser().verifyWith(llave).build().parseSignedClaims(token).getPayload();

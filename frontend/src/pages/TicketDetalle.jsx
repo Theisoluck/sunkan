@@ -1,3 +1,4 @@
+// Detalle de un ticket: estado, prioridad, asignación, comentarios y eliminación según los permisos del usuario.
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
@@ -22,6 +23,7 @@ export default function TicketDetalle() {
   const [mensaje, setMensaje] = useState('');
   const [comentario, setComentario] = useState('');
 
+  // Trae el ticket con sus comentarios.
   const cargar = useCallback(async () => {
     try {
       setTicket(await api.get(`/tickets/${id}`));
@@ -34,6 +36,7 @@ export default function TicketDetalle() {
     cargar();
   }, [cargar]);
 
+  // Quien gestiona el ticket necesita la lista de empleados del área para asignarlo.
   const areaDelTicket = ticket?.areaId;
   useEffect(() => {
     if (!ticket || !puedeGestionar(usuario, ticket)) return;
@@ -43,6 +46,7 @@ export default function TicketDetalle() {
       .catch(() => setEmpleados([]));
   }, [ticket, areaDelTicket, usuario]);
 
+  // Envía solo los campos que cambiaron. El backend responde con el ticket actualizado.
   async function actualizar(cambios) {
     setError('');
     setMensaje('');
@@ -54,6 +58,7 @@ export default function TicketDetalle() {
     }
   }
 
+  // Publica un comentario y recarga el ticket.
   async function comentar(evento) {
     evento.preventDefault();
     setError('');
@@ -66,6 +71,7 @@ export default function TicketDetalle() {
     }
   }
 
+  // Pide confirmación antes de borrar.
   async function eliminar() {
     if (!window.confirm('¿Eliminar este ticket? Esta acción no se puede deshacer.')) return;
     try {
@@ -76,6 +82,7 @@ export default function TicketDetalle() {
     }
   }
 
+  // Mientras carga, o si hubo error, solo se muestra el enlace de regreso.
   if (!ticket) {
     return (
       <section>
@@ -110,12 +117,14 @@ export default function TicketDetalle() {
               disabled={!cambiaEstado}
               onChange={(e) => actualizar({ estado: e.target.value })}
             >
+              {/* La opción Cerrado solo aparece para quien puede cerrar, o si el ticket ya está cerrado. */}
               {ESTADOS.filter((e) => e.valor !== 'CERRADO' || puedeCerrar(usuario, ticket) || ticket.estado === 'CERRADO').map((e) => (
                 <option key={e.valor} value={e.valor}>{e.texto}</option>
               ))}
             </select>
           </label>
 
+          {/* Prioridad y asignación solo para quien gestiona el ticket. */}
           {gestiona && (
             <>
               <label className="campo">
@@ -179,6 +188,7 @@ export default function TicketDetalle() {
         ))}
       </ul>
 
+      {/* El formulario de comentario solo aparece si el usuario puede comentar. */}
       {puedeComentar(usuario, ticket) && (
         <form className="tarjeta formulario" onSubmit={comentar}>
           <label className="campo">

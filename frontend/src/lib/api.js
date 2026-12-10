@@ -1,6 +1,7 @@
 // Prefijo de la API. Con el proxy de Sunkan en /api-1/ se configura VITE_API_BASE=/api-1.
 const BASE = import.meta.env.VITE_API_BASE || '/api';
 
+// Error con el código HTTP y los errores por campo que envía el backend.
 export class ErrorApi extends Error {
   constructor(status, mensaje, errores) {
     super(mensaje);
@@ -10,6 +11,7 @@ export class ErrorApi extends Error {
   }
 }
 
+// Mensaje por defecto cuando el backend no envía uno.
 function mensajePorEstado(status) {
   if (status === 401) return 'Tu sesión expiró. Inicia sesión de nuevo.';
   if (status === 403) return 'No tienes permiso para realizar esta acción.';
@@ -17,6 +19,7 @@ function mensajePorEstado(status) {
   return 'Ocurrió un error. Intenta de nuevo.';
 }
 
+// Hace la petición HTTP. credentials: 'same-origin' envía la cookie de sesión. Los errores se convierten en ErrorApi.
 async function peticion(metodo, ruta, cuerpo) {
   let respuesta;
   try {
@@ -40,6 +43,7 @@ async function peticion(metodo, ruta, cuerpo) {
   return datos;
 }
 
+// Atajos que usan las páginas: api.get('/tickets'), api.post('/tickets', datos), etc.
 export const api = {
   get: (ruta) => peticion('GET', ruta),
   post: (ruta, cuerpo) => peticion('POST', ruta, cuerpo ?? {}),

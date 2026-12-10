@@ -4,6 +4,7 @@
 name: sunkan-local
 
 services:
+  # Base de datos MySQL con volumen persistente.
   db:
     image: mysql:8.4
     environment:
@@ -23,6 +24,7 @@ services:
     networks:
       - data
 
+  # API Spring Boot. Espera a que MySQL esté sano antes de arrancar.
   backend:
     build: ./backend
     env_file: .env
@@ -35,6 +37,7 @@ services:
       - edge
       - data
 
+  # Frontend compilado con las mismas rutas que en el servidor.
   frontend:
     build:
       context: ./frontend
@@ -44,6 +47,7 @@ services:
     networks:
       - edge
 
+  # Proxy Nginx local en 127.0.0.1:8088 con las mismas rutas que el servidor.
   gateway:
     image: nginx:1.27-alpine
     volumes:

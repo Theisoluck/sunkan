@@ -1,3 +1,4 @@
+// Raíz de la aplicación: define las rutas y cuáles exigen sesión o un rol.
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import Areas from './pages/Areas.jsx';
@@ -11,6 +12,7 @@ import { ROLES } from './lib/permisos.js';
 // Con base /front-1/ el router trabaja con rutas relativas a esa carpeta.
 const BASENAME = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
+// Protege una página: sin sesión manda al login y sin el rol requerido manda al inicio.
 function Protegida({ roles, children }) {
   const { usuario, cargando } = useSesion();
   if (cargando) {
@@ -25,6 +27,7 @@ function Protegida({ roles, children }) {
   return children;
 }
 
+// Mapa de rutas. Las páginas dentro de Layout comparten la cabecera y el menú.
 export default function App() {
   return (
     <BrowserRouter basename={BASENAME}>
@@ -57,6 +60,7 @@ export default function App() {
               }
             />
           </Route>
+          {/* Cualquier ruta desconocida regresa al inicio. */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </SesionProvider>

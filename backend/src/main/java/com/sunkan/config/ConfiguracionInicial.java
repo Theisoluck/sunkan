@@ -35,8 +35,10 @@ public class ConfiguracionInicial implements ApplicationRunner {
         this.password = password;
     }
 
+    /** Se ejecuta una sola vez, al arrancar la aplicación. */
     @Override
     public void run(ApplicationArguments args) {
+        // Si ya hay super administrador, no hace nada.
         if (usuarios.existsByRol(Rol.SUPER_ADMIN)) {
             return;
         }
@@ -47,6 +49,7 @@ public class ConfiguracionInicial implements ApplicationRunner {
         if (password.length() < 8) {
             throw new IllegalStateException("SUPER_ADMIN_PASSWORD debe tener al menos 8 caracteres");
         }
+        // La contraseña se guarda como hash BCrypt, nunca en texto plano.
         Usuario admin = new Usuario();
         admin.setNombre("Super administrador");
         admin.setCorreo(correo.trim().toLowerCase());
