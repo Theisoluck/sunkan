@@ -1,3 +1,4 @@
+# Configuración del backend. Cada ${VARIABLE:defecto} se toma del .env o usa el valor por defecto.
 spring:
   application:
     name: sunkan-backend
@@ -5,13 +6,16 @@ spring:
     url: jdbc:mysql://${DB_HOST:localhost}:3306/${DB_NAME:sunkan}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
     username: ${DB_USER:sunkan}
     password: ${DB_PASSWORD:}
+  # open-in-view false: la conexión a la base se libera al terminar el servicio, no al terminar la respuesta.
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: none
+  # Flyway crea y versiona las tablas con los scripts de db/migration. Hibernate no toca el esquema (ddl-auto: none).
   flyway:
     enabled: true
 
+# Los errores nunca muestran mensajes internos, validaciones ni trazas al usuario.
 server:
   port: 8080
   error:
@@ -19,6 +23,7 @@ server:
     include-binding-errors: never
     include-stacktrace: never
 
+# Valores propios de Sunkan: llave y duración del JWT, cookie de sesión y super administrador inicial.
 sunkan:
   jwt:
     secret: ${JWT_SECRET:}

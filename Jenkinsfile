@@ -4,6 +4,7 @@
 pipeline {
     agent any
 
+    // Marca de tiempo en el log, un build a la vez y solo los últimos 20 builds guardados.
     options {
         timestamps()
         disableConcurrentBuilds()
@@ -11,6 +12,7 @@ pipeline {
     }
 
     stages {
+        // Toma el nombre de la rama (test o prod) y detiene el pipeline si es otra.
         stage('Preparar entorno') {
             steps {
                 script {
@@ -23,18 +25,21 @@ pipeline {
             }
         }
 
+        // Corre las pruebas de Spring Boot dentro de un contenedor de Maven. Si fallan, no se despliega.
         stage('Pruebas backend') {
             steps {
                 sh 'docker run --rm -v "$PWD/backend":/app -v maven-repo:/root/.m2 -w /app maven:3.9-eclipse-temurin-21 mvn -B verify'
             }
         }
 
+        // Instala dependencias, corre Vitest y compila el frontend dentro de un contenedor de Node.
         stage('Pruebas y build frontend') {
             steps {
                 sh 'docker run --rm -v "$PWD/frontend":/app -w /app node:22-alpine sh -c "npm ci && npm test && npm run build"'
             }
         }
 
+        // Copia el .env guardado como credencial en Jenkins y levanta los contenedores del entorno.
         stage('Desplegar') {
             steps {
                 withCredentials([file(credentialsId: "sunkan-${env.SUNKAN_ENTORNO}-env", variable: 'ENV_FILE')]) {
@@ -48,6 +53,7 @@ pipeline {
         }
     }
 
+    // Al final, pase lo que pase, borra el .env para no dejar secretos en el workspace.
     post {
         always {
             sh 'rm -f .env'

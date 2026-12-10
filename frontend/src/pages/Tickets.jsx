@@ -1,3 +1,4 @@
+// Lista de tickets con filtro por estado y formulario para crear (solo administrador de área).
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
@@ -16,6 +17,7 @@ export default function Tickets() {
   const [formulario, setFormulario] = useState(FORMULARIO_VACIO);
   const [guardando, setGuardando] = useState(false);
 
+  // Recarga la lista cada vez que cambia el filtro de estado.
   const cargar = useCallback(async () => {
     setError('');
     try {
@@ -32,6 +34,7 @@ export default function Tickets() {
     cargar();
   }, [cargar]);
 
+  // Crea el ticket. El backend lo coloca en el área del administrador.
   async function crear(evento) {
     evento.preventDefault();
     setError('');
@@ -67,6 +70,7 @@ export default function Tickets() {
               ))}
             </select>
           </label>
+          {/* El botón Nuevo ticket solo aparece para el administrador de área. */}
           {puedeCrearTicket(usuario) && (
             <button type="button" className="boton" onClick={() => setMostrarFormulario((v) => !v)}>
               {mostrarFormulario ? 'Cerrar' : 'Nuevo ticket'}

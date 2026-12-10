@@ -6,11 +6,13 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Objetos de entrada y salida de la API de tickets. */
 public final class TicketDto {
 
     private TicketDto() {
     }
 
+    /** Datos para crear un ticket. areaId es opcional: siempre se usa el área del administrador. */
     public record Crear(
             @NotBlank @Size(max = 150) String titulo,
             @Size(max = 2000) String descripcion,
@@ -29,9 +31,11 @@ public final class TicketDto {
             boolean desasignar) {
     }
 
+    /** Texto de un comentario nuevo. */
     public record Comentar(@NotBlank @Size(max = 1000) String texto) {
     }
 
+    /** Ticket como lo recibe el frontend. Los comentarios van vacíos en el listado y llenos en el detalle. */
     public record Respuesta(
             Long id,
             String titulo,
@@ -49,6 +53,7 @@ public final class TicketDto {
             List<ComentarioRespuesta> comentarios) {
     }
 
+    /** Comentario como lo recibe el frontend. */
     public record ComentarioRespuesta(
             Long id,
             Long autorId,

@@ -6,6 +6,10 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Lógica de negocio de áreas.
+ * Cada método corre en una transacción: si algo falla, no se guarda nada.
+ */
 @Service
 @Transactional
 public class AreaService {
@@ -16,11 +20,13 @@ public class AreaService {
         this.areas = areas;
     }
 
+    /** Lista todas las áreas, activas e inactivas, ordenadas por nombre. */
     @Transactional(readOnly = true)
     public List<AreaDto.Respuesta> listar() {
         return areas.findAllByOrderByNombreAsc().stream().map(AreaDto.Respuesta::de).toList();
     }
 
+    /** Crea un área si el nombre no está repetido. */
     public AreaDto.Respuesta crear(AreaDto.Crear r) {
         String nombre = r.nombre().trim();
         if (areas.existsByNombreIgnoreCase(nombre)) {
@@ -32,6 +38,10 @@ public class AreaService {
         return AreaDto.Respuesta.de(areas.save(a));
     }
 
+    /**
+     * Edita un área. No hace falta llamar a save: la entidad está dentro de la transacción
+     * y JPA guarda los cambios al terminar el método.
+     */
     public AreaDto.Respuesta actualizar(Long id, AreaDto.Actualizar r) {
         Area a = buscar(id);
         String nombre = r.nombre().trim();
@@ -49,10 +59,12 @@ public class AreaService {
         buscar(id).setActivo(false);
     }
 
+    /** Busca el área o responde 404. */
     private Area buscar(Long id) {
         return areas.findById(id).orElseThrow(RecursoNoEncontradoException::new);
     }
 
+    /** Convierte una descripción vacía en null y quita espacios sobrantes. */
     private String normalizarDescripcion(String descripcion) {
         return descripcion == null || descripcion.isBlank() ? null : descripcion.trim();
     }

@@ -5,6 +5,7 @@
 # Uso: docker compose -f docker-compose.deploy.yml -p sunkan-<entorno> up -d --build
 
 services:
+  # API Spring Boot del entorno (test o prod).
   backend:
     build: ./backend
     image: sunkan-backend:${SUNKAN_ENTORNO:?Define SUNKAN_ENTORNO (test o prod)}
@@ -17,6 +18,7 @@ services:
       - red-mysql
     restart: unless-stopped
 
+  # Frontend compilado con las rutas del entorno.
   frontend:
     build:
       context: ./frontend
@@ -31,6 +33,7 @@ services:
       - default
     restart: unless-stopped
 
+# Red externa creada por el MySQL compartido del servidor.
 networks:
   red-mysql:
     name: red-mysql-1

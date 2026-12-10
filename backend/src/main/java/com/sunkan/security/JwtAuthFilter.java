@@ -21,6 +21,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 public class JwtAuthFilter extends OncePerRequestFilter {
 
+    /** Nombre de la cookie donde viaja el JWT. */
     public static final String COOKIE = "sunkan_sesion";
 
     private final JwtService jwtService;
@@ -36,6 +37,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String token = leerCookie(request);
         if (token != null) {
+            // Token válido, usuario existente y activo: se registra como autenticado en esta petición.
             jwtService.validar(token)
                     .flatMap(usuarios::findById)
                     .filter(Usuario::isActivo)
@@ -44,6 +46,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                 u.getId(),
                                 u.getRol(),
                                 u.getArea() == null ? null : u.getArea().getId());
+                        // El rol se convierte en ROLE_<ROL> para que funcione hasRole('...') en PreAuthorize.
                         var autenticacion = new UsernamePasswordAuthenticationToken(
                                 sesion,
                                 null,
@@ -51,9 +54,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         SecurityContextHolder.getContext().setAuthentication(autenticacion);
                     });
         }
+        // Siempre continúa. Si no hubo sesión, Spring Security responde 401 en las rutas protegidas.
         chain.doFilter(request, response);
     }
 
+    /** Devuelve el valor de la cookie de sesión o null si no viene. */
     private String leerCookie(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();
         if (cookies == null) {
