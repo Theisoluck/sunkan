@@ -18,6 +18,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Endpoints REST de usuarios bajo /api/usuarios.
+ * Todo es exclusivo del super administrador, salvo la lista de empleados de un área.
+ */
 @RestController
 @RequestMapping("/api/usuarios")
 public class UsuarioController {
@@ -28,6 +32,7 @@ public class UsuarioController {
         this.servicio = servicio;
     }
 
+    /** Lista todos los usuarios. */
     @GetMapping
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public List<UsuarioDto.Respuesta> listar() {
@@ -39,6 +44,7 @@ public class UsuarioController {
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN_AREA')")
     public List<UsuarioDto.Respuesta> empleados(@AuthenticationPrincipal UsuarioSesion sesion,
                                                 @RequestParam(required = false) Long areaId) {
+        // El super administrador elige el área. El administrador de área siempre consulta la suya.
         Long area = sesion.rol() == Rol.SUPER_ADMIN ? areaId : sesion.areaId();
         if (area == null) {
             throw new ReglaNegocioException("Debes indicar un área");
@@ -46,6 +52,7 @@ public class UsuarioController {
         return servicio.empleadosDeArea(area);
     }
 
+    /** Crea una cuenta. Responde 201. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('SUPER_ADMIN')")
@@ -53,6 +60,7 @@ public class UsuarioController {
         return servicio.crear(r);
     }
 
+    /** Edita una cuenta. Recibe el id de la sesión para impedir que alguien se desactive o cambie su propio rol. */
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public UsuarioDto.Respuesta actualizar(@AuthenticationPrincipal UsuarioSesion sesion,
@@ -61,6 +69,7 @@ public class UsuarioController {
         return servicio.actualizar(sesion.id(), id, r);
     }
 
+    /** Desactiva una cuenta (no la borra). Responde 204. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('SUPER_ADMIN')")

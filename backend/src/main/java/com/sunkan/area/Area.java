@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Entidad JPA de la tabla area: cada departamento que recibe tickets. */
 @Entity
 @Table(name = "area")
 @Getter
@@ -18,6 +19,7 @@ import lombok.Setter;
 @NoArgsConstructor
 public class Area {
 
+    // Llave primaria autoincremental generada por MySQL.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -28,6 +30,7 @@ public class Area {
     @Column(length = 255)
     private String descripcion;
 
+    // false = área desactivada (baja lógica). Nunca se borra de la base.
     @Column(nullable = false)
     private boolean activo = true;
 

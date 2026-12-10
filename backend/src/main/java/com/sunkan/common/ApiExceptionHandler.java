@@ -22,6 +22,7 @@ public class ApiExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
+    // Errores propios del negocio: su mensaje ya es seguro para el usuario.
     @ExceptionHandler(RecursoNoEncontradoException.class)
     ProblemDetail noEncontrado(RecursoNoEncontradoException e) {
         return problema(HttpStatus.NOT_FOUND, e.getMessage());
@@ -37,6 +38,7 @@ public class ApiExceptionHandler {
         return problema(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
+    // Lo lanza PreAuthorize cuando el rol no tiene permiso.
     @ExceptionHandler(AccessDeniedException.class)
     ProblemDetail accesoDenegado(AccessDeniedException e) {
         return problema(HttpStatus.FORBIDDEN, "No tienes permiso para realizar esta acción");
@@ -47,6 +49,7 @@ public class ApiExceptionHandler {
         return problema(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
     }
 
+    // Falló la validación de @Valid: devuelve qué campo está mal y por qué.
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail validacion(MethodArgumentNotValidException e) {
         ProblemDetail p = problema(HttpStatus.BAD_REQUEST, "Datos no válidos");
@@ -56,23 +59,27 @@ public class ApiExceptionHandler {
         return p;
     }
 
+    // JSON mal formado o con valores que no se pueden convertir.
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ProblemDetail cuerpoInvalido(HttpMessageNotReadableException e) {
         return problema(HttpStatus.BAD_REQUEST, "Solicitud no válida");
     }
 
+    // La base rechazó el dato, por ejemplo un valor único repetido.
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail conflicto(DataIntegrityViolationException e) {
         log.warn("Violación de integridad de datos");
         return problema(HttpStatus.CONFLICT, "Conflicto con datos existentes");
     }
 
+    // Cualquier otro error: se registra completo en el log y al usuario solo le llega un mensaje genérico.
     @ExceptionHandler(Exception.class)
     ProblemDetail interno(Exception e) {
         log.error("Error no controlado", e);
         return problema(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor");
     }
 
+    /** Arma la respuesta de error con el formato estándar ProblemDetail (status, title, detail). */
     private ProblemDetail problema(HttpStatus estado, String detalle) {
         return ProblemDetail.forStatusAndDetail(estado, detalle);
     }

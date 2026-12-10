@@ -7,6 +7,7 @@ const base = process.env.VITE_BASE_PATH || '/';
 export default defineConfig({
   base,
   plugins: [react()],
+  // Configuración de Vitest (npm test).
   test: {
     environment: 'node',
   },

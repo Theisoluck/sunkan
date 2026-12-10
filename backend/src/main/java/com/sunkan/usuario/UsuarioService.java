@@ -10,6 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Lógica de negocio de cuentas de usuario. Cada método corre en una transacción. */
 @Service
 @Transactional
 public class UsuarioService {
@@ -24,11 +25,13 @@ public class UsuarioService {
         this.encoder = encoder;
     }
 
+    /** Todos los usuarios ordenados por nombre. */
     @Transactional(readOnly = true)
     public List<UsuarioDto.Respuesta> listar() {
         return usuarios.findAllByOrderByNombreAsc().stream().map(UsuarioDto.Respuesta::de).toList();
     }
 
+    /** Empleados activos de un área. */
     @Transactional(readOnly = true)
     public List<UsuarioDto.Respuesta> empleadosDeArea(Long areaId) {
         if (areaId == null) {
@@ -40,6 +43,7 @@ public class UsuarioService {
                 .toList();
     }
 
+    /** Crea una cuenta. La contraseña se guarda como hash BCrypt. */
     public UsuarioDto.Respuesta crear(UsuarioDto.Crear r) {
         String correo = normalizarCorreo(r.correo());
         if (usuarios.existsByCorreoIgnoreCase(correo)) {
@@ -54,6 +58,10 @@ public class UsuarioService {
         return UsuarioDto.Respuesta.de(usuarios.save(u));
     }
 
+    /**
+     * Edita una cuenta. Nadie puede desactivarse ni cambiarse el rol a sí mismo.
+     * Si la contraseña viene vacía, se conserva la anterior.
+     */
     public UsuarioDto.Respuesta actualizar(Long sesionId, Long id, UsuarioDto.Actualizar r) {
         Usuario u = buscar(id);
         String correo = normalizarCorreo(r.correo());
@@ -86,10 +94,12 @@ public class UsuarioService {
         buscar(id).setActivo(false);
     }
 
+    /** Busca el usuario o responde 404. */
     private Usuario buscar(Long id) {
         return usuarios.findById(id).orElseThrow(RecursoNoEncontradoException::new);
     }
 
+    /** El super administrador no lleva área. Los otros dos roles necesitan un área activa. */
     private void aplicarRolYArea(Usuario u, Rol rol, Long areaId) {
         if (rol == Rol.SUPER_ADMIN) {
             u.setArea(null);
@@ -105,6 +115,7 @@ public class UsuarioService {
         u.setRol(rol);
     }
 
+    /** Guarda los correos en minúsculas y sin espacios para evitar duplicados. */
     private String normalizarCorreo(String correo) {
         return correo.trim().toLowerCase(Locale.ROOT);
     }

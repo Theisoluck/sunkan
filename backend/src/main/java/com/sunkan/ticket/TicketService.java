@@ -16,8 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Reglas de acceso a tickets:
- * SUPER_ADMIN ve y gestiona todo. ADMIN_AREA gestiona los tickets de su área.
- * EMPLEADO ve los tickets que creó o que tiene asignados, y solo cambia el estado de los suyos asignados.
+ * SUPER_ADMIN ve y gestiona todos los tickets, pero no los crea.
+ * ADMIN_AREA crea y gestiona los tickets de su área.
+ * EMPLEADO solo ve los tickets que tiene asignados y solo cambia su estado, sin cerrarlos ni reabrirlos.
  * Un ticket que el usuario no puede ver responde como inexistente (404).
  */
 @Service
@@ -39,6 +40,7 @@ public class TicketService {
         this.areas = areas;
     }
 
+    /** Lista según el rol (todo, los del área o los asignados) y después aplica el filtro de estado. */
     @Transactional(readOnly = true)
     public List<TicketDto.Respuesta> listar(UsuarioSesion s, Estado estado) {
         List<Ticket> lista = switch (s.rol()) {
@@ -54,12 +56,17 @@ public class TicketService {
                 .toList();
     }
 
+    /** Detalle con comentarios, solo si el usuario puede ver el ticket. */
     @Transactional(readOnly = true)
     public TicketDto.Respuesta detalle(UsuarioSesion s, Long id) {
         Ticket t = visible(id, s);
         return aRespuesta(t, comentariosDe(id));
     }
 
+    /**
+     * Crea un ticket ABIERTO en el área del administrador.
+     * Si trae a quién asignarlo, debe ser un empleado activo de esa área.
+     */
     public TicketDto.Respuesta crear(UsuarioSesion s, TicketDto.Crear r) {
         if (s.rol() != Rol.ADMIN_AREA) {
             throw new PermisoDenegadoException("Solo el administrador de área crea tickets en su área");
@@ -88,6 +95,11 @@ public class TicketService {
         return aRespuesta(tickets.save(t), List.of());
     }
 
+    /**
+     * Aplica solo los campos que vienen en la petición.
+     * Empleado: solo cambia el estado de su ticket asignado y no puede cerrarlo ni reabrirlo.
+     * Administradores: cambian cualquier campo de los tickets que gestionan.
+     */
     public TicketDto.Respuesta actualizar(UsuarioSesion s, Long id, TicketDto.Actualizar r) {
         Ticket t = visible(id, s);
         if (s.rol() == Rol.EMPLEADO) {
@@ -130,6 +142,7 @@ public class TicketService {
         return aRespuesta(t, comentariosDe(id));
     }
 
+    /** Borra el ticket. Solo el super administrador o el administrador de su área. */
     public void eliminar(UsuarioSesion s, Long id) {
         Ticket t = visible(id, s);
         if (!puedeGestionar(t, s)) {
@@ -138,6 +151,7 @@ public class TicketService {
         tickets.delete(t);
     }
 
+    /** Agrega un comentario de cualquier usuario que pueda ver el ticket. */
     public TicketDto.ComentarioRespuesta comentar(UsuarioSesion s, Long id, TicketDto.Comentar r) {
         Ticket t = visible(id, s);
         Comentario c = new Comentario();
@@ -147,6 +161,7 @@ public class TicketService {
         return aComentario(comentarios.save(c));
     }
 
+    /** Busca el ticket y comprueba que el usuario lo puede ver. Si no, responde 404 como si no existiera. */
     private Ticket visible(Long id, UsuarioSesion s) {
         Ticket t = tickets.findById(id).orElseThrow(RecursoNoEncontradoException::new);
         if (!puedeVer(t, s)) {
@@ -155,6 +170,7 @@ public class TicketService {
         return t;
     }
 
+    /** Regla de lectura por rol. */
     private boolean puedeVer(Ticket t, UsuarioSesion s) {
         return switch (s.rol()) {
             case SUPER_ADMIN -> true;
@@ -163,21 +179,25 @@ public class TicketService {
         };
     }
 
+    /** Regla de edición: super administrador o administrador del área del ticket. */
     private boolean puedeGestionar(Ticket t, UsuarioSesion s) {
         return s.rol() == Rol.SUPER_ADMIN
                 || (s.rol() == Rol.ADMIN_AREA && Objects.equals(t.getArea().getId(), s.areaId()));
     }
 
+    /** true si el ticket está asignado al usuario de la sesión. */
     private boolean esAsignadoA(Ticket t, UsuarioSesion s) {
         return t.getAsignado() != null && s.id().equals(t.getAsignado().getId());
     }
 
+    /** Devuelve el área si existe y está activa. */
     private Area areaActiva(Long areaId) {
         return areas.findById(areaId)
                 .filter(Area::isActivo)
                 .orElseThrow(() -> new ReglaNegocioException("El área no existe o está inactiva"));
     }
 
+    /** Valida que el usuario sea un empleado activo del área indicada. */
     private Usuario empleadoDeArea(Long usuarioId, Long areaId) {
         return usuarios.findById(usuarioId)
                 .filter(u -> u.getRol() == Rol.EMPLEADO && u.isActivo()
@@ -185,15 +205,18 @@ public class TicketService {
                 .orElseThrow(() -> new ReglaNegocioException("El empleado no existe o no pertenece al área"));
     }
 
+    /** Carga desde la base al usuario de la sesión. */
     private Usuario usuarioActual(UsuarioSesion s) {
         return usuarios.findById(s.id())
                 .orElseThrow(() -> new PermisoDenegadoException("Tu sesión ya no es válida"));
     }
 
+    /** Comentarios del ticket en orden cronológico. */
     private List<TicketDto.ComentarioRespuesta> comentariosDe(Long ticketId) {
         return comentarios.findByTicketIdOrderByCreadoEnAsc(ticketId).stream().map(this::aComentario).toList();
     }
 
+    /** Rechaza títulos vacíos y quita espacios sobrantes. */
     private String tituloLimpio(String titulo) {
         if (titulo == null || titulo.isBlank()) {
             throw new ReglaNegocioException("El título no puede estar vacío");
@@ -201,10 +224,12 @@ public class TicketService {
         return titulo.trim();
     }
 
+    /** Convierte un texto vacío en null y quita espacios sobrantes. */
     private String normalizarTexto(String texto) {
         return texto == null || texto.isBlank() ? null : texto.trim();
     }
 
+    /** Convierte la entidad Ticket en el objeto que se envía al frontend. */
     private TicketDto.Respuesta aRespuesta(Ticket t, List<TicketDto.ComentarioRespuesta> cs) {
         Usuario asignado = t.getAsignado();
         return new TicketDto.Respuesta(
@@ -224,6 +249,7 @@ public class TicketService {
                 cs);
     }
 
+    /** Convierte la entidad Comentario en el objeto que se envía al frontend. */
     private TicketDto.ComentarioRespuesta aComentario(Comentario c) {
         return new TicketDto.ComentarioRespuesta(
                 c.getId(),

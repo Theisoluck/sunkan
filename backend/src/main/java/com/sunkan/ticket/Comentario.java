@@ -14,6 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Entidad JPA de la tabla comentario: mensajes que los usuarios dejan dentro de un ticket. */
 @Entity
 @Table(name = "comentario")
 @Getter
@@ -25,10 +26,12 @@ public class Comentario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Muchos comentarios pertenecen a un ticket.
     @ManyToOne(optional = false)
     @JoinColumn(name = "ticket_id")
     private Ticket ticket;
 
+    // Usuario que escribió el comentario.
     @ManyToOne(optional = false)
     @JoinColumn(name = "autor_id")
     private Usuario autor;

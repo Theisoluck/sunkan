@@ -1,3 +1,4 @@
+// Pantalla de inicio de sesión.
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useSesion } from '../lib/sesion.jsx';
@@ -10,10 +11,12 @@ export default function Login() {
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
 
+  // Si ya hay sesión, no tiene caso mostrar el login.
   if (usuario) {
     return <Navigate to="/" replace />;
   }
 
+  // Envía correo y contraseña. Si el backend los rechaza, muestra su mensaje.
   async function enviar(evento) {
     evento.preventDefault();
     setError('');

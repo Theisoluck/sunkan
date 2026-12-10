@@ -16,6 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Entidad JPA de la tabla usuario. */
 @Entity
 @Table(name = "usuario")
 @Getter
@@ -33,6 +34,7 @@ public class Usuario {
     @Column(nullable = false, unique = true, length = 160)
     private String correo;
 
+    // Hash BCrypt de la contraseña. La contraseña original nunca se guarda.
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
@@ -40,10 +42,12 @@ public class Usuario {
     @Column(nullable = false, length = 20)
     private Rol rol;
 
+    // null para el super administrador. Obligatoria para administrador de área y empleado.
     @ManyToOne
     @JoinColumn(name = "area_id")
     private Area area;
 
+    // false = cuenta desactivada: no puede iniciar sesión, pero su historial se conserva.
     @Column(nullable = false)
     private boolean activo = true;
 

@@ -24,10 +24,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Inicio y cierre de sesión bajo /api/auth.
+ * La sesión es un JWT guardado en una cookie HttpOnly: el JavaScript del navegador no puede leerla.
+ */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    /** Datos del formulario de acceso. */
     public record LoginRequest(
             @NotBlank @Email @Size(max = 160) String correo,
             @NotBlank @Size(max = 72) String password) {
@@ -39,6 +44,7 @@ public class AuthController {
     private final boolean cookieSecure;
     private final String cookiePath;
 
+    // cookieSecure y cookiePath vienen de application.yml (variables COOKIE_SECURE y COOKIE_PATH).
     public AuthController(UsuarioRepository usuarios,
                           JwtService jwtService,
                           PasswordEncoder encoder,
@@ -51,6 +57,11 @@ public class AuthController {
         this.cookiePath = cookiePath;
     }
 
+    /**
+     * Valida correo y contraseña (contra el hash BCrypt), genera el JWT y lo envía en la cookie.
+     * Si el correo no existe, la cuenta está inactiva o la contraseña no coincide, responde igual (401)
+     * para no revelar cuál de las tres cosas falló.
+     */
     @PostMapping("/login")
     public ResponseEntity<UsuarioDto.Respuesta> login(@Valid @RequestBody LoginRequest r) {
         Usuario u = usuarios.findByCorreoIgnoreCase(r.correo().trim())
@@ -71,6 +82,7 @@ public class AuthController {
                 .body(UsuarioDto.Respuesta.de(u));
     }
 
+    /** Cierra sesión enviando la misma cookie vacía y con duración cero, así el navegador la borra. */
     @PostMapping("/logout")
     public ResponseEntity<Void> logout() {
         ResponseCookie expirada = ResponseCookie.from(JwtAuthFilter.COOKIE, "")
@@ -83,6 +95,7 @@ public class AuthController {
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, expirada.toString()).build();
     }
 
+    /** Devuelve el usuario de la sesión. El frontend lo llama al abrir la app para saber si hay sesión. */
     @GetMapping("/me")
     public UsuarioDto.Respuesta me(@AuthenticationPrincipal UsuarioSesion sesion) {
         return usuarios.findById(sesion.id())

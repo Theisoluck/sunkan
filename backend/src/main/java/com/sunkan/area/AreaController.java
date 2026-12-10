@@ -14,12 +14,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Endpoints REST de áreas bajo /api/areas.
+ * Leer: cualquier usuario con sesión. Crear, editar y desactivar: solo SUPER_ADMIN.
+ */
 @RestController
 @RequestMapping("/api/areas")
 public class AreaController {
 
     private final AreaService servicio;
 
+    // Spring inyecta el servicio por constructor.
     public AreaController(AreaService servicio) {
         this.servicio = servicio;
     }
@@ -30,6 +35,7 @@ public class AreaController {
         return servicio.listar();
     }
 
+    /** Crea un área nueva. Responde 201. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('SUPER_ADMIN')")
@@ -37,12 +43,14 @@ public class AreaController {
         return servicio.crear(r);
     }
 
+    /** Actualiza nombre, descripción y estado activo de un área. */
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public AreaDto.Respuesta actualizar(@PathVariable Long id, @Valid @RequestBody AreaDto.Actualizar r) {
         return servicio.actualizar(id, r);
     }
 
+    /** Desactiva el área (no la borra). Responde 204. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('SUPER_ADMIN')")

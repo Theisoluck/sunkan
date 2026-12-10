@@ -1,3 +1,4 @@
+// Página de áreas (solo super administrador): crear, editar, activar y desactivar.
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 
@@ -10,6 +11,7 @@ export default function Areas() {
   const [edicion, setEdicion] = useState(NUEVA_VACIA);
   const [error, setError] = useState('');
 
+  // Trae la lista de áreas del backend.
   async function cargar() {
     try {
       setAreas(await api.get('/areas'));
@@ -22,6 +24,7 @@ export default function Areas() {
     cargar();
   }, []);
 
+  // Envía el formulario de nueva área y recarga la lista.
   async function crear(evento) {
     evento.preventDefault();
     setError('');
@@ -34,11 +37,13 @@ export default function Areas() {
     }
   }
 
+  // Convierte la fila en campos editables.
   function empezarEdicion(area) {
     setEditandoId(area.id);
     setEdicion({ nombre: area.nombre, descripcion: area.descripcion ?? '' });
   }
 
+  // Guarda los cambios. También activa o desactiva enviando el valor contrario.
   async function guardarEdicion(area, activo) {
     setError('');
     try {
@@ -92,6 +97,7 @@ export default function Areas() {
             </tr>
           </thead>
           <tbody>
+            {/* Cada fila se muestra en modo lectura o en modo edición. */}
             {areas.map((area) =>
               editandoId === area.id ? (
                 <tr key={area.id}>

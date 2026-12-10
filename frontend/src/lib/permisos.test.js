@@ -1,6 +1,8 @@
+// Pruebas unitarias (Vitest) de las reglas de permisos de la interfaz. Corren con npm test y en Jenkins.
 import { describe, expect, it } from 'vitest';
 import { ROLES, etiqueta, ESTADOS, puedeCambiarEstado, puedeCerrar, puedeComentar, puedeCrearTicket, puedeGestionar } from './permisos.js';
 
+// Datos de ejemplo: área 10 con su administrador y un empleado, y un ticket de otra área (20).
 const superAdmin = { id: 1, rol: ROLES.SUPER_ADMIN, areaId: null };
 const adminA = { id: 2, rol: ROLES.ADMIN_AREA, areaId: 10 };
 const empleadoA = { id: 3, rol: ROLES.EMPLEADO, areaId: 10 };

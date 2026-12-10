@@ -5,11 +5,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+/** Objetos de entrada y salida de la API de usuarios. La contraseña nunca se devuelve. */
 public final class UsuarioDto {
 
     private UsuarioDto() {
     }
 
+    /** Datos para crear una cuenta. Contraseña de 8 a 72 caracteres (72 es el límite de BCrypt). */
     public record Crear(
             @NotBlank @Size(max = 120) String nombre,
             @NotBlank @Email @Size(max = 160) String correo,
@@ -28,6 +30,7 @@ public final class UsuarioDto {
             @NotNull Boolean activo) {
     }
 
+    /** Usuario como lo recibe el frontend, sin contraseña ni hash. */
     public record Respuesta(
             Long id,
             String nombre,
